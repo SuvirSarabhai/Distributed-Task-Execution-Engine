@@ -26,6 +26,57 @@ python examples/simple_task.py
 
 ---
 
+## Durable workflow engine
+
+The durable engine runs independent worker processes on a single host against a shared
+local SQLite database. Submit a workflow as named tasks with optional dependencies,
+priorities, and retry limits. Register each handler in a Python module as a callable
+that accepts the task's input and a dictionary of completed parent results.
+
+```python
+# agent_tasks.py
+def plan(request, parents):
+    return {"steps": ["research", "draft"], "request": request}
+
+
+def draft(request, parents):
+    return {"draft_for": parents["plan"]["request"]}
+
+
+HANDLERS = {"plan": plan, "draft": draft}
+```
+
+```python
+from execution_engine import TaskQueue, TaskSpec
+
+with TaskQueue("workflows.db") as queue:
+    workflow = queue.submit([
+        TaskSpec("plan", "plan", {"topic": "Python queues"}, priority=10),
+        TaskSpec("draft", "draft", depends_on=("plan",)),
+    ])
+    print(workflow)
+```
+
+Run this command in each worker terminal. Independent steps can run concurrently
+when multiple workers are available. You can call an LLM from any registered handler.
+
+```powershell
+python -m execution_engine.worker workflows.db agent_tasks
+```
+
+The queue prefers higher priorities among runnable tasks and breaks ties by submission
+order. Failed attempts retry with exponential backoff. Exhausted tasks appear in
+`queue.dead_letters()` and block their descendants. Use `queue.snapshot(workflow)`
+for state and checkpoint results and `queue.traces(workflow)` for timestamped task events.
+Use `queue.set_dispatch_rate(100)` to share a 100-dispatch-per-second limit across workers.
+
+Workers renew leases during execution. After a worker exits, another worker can recover
+an expired lease and retry that step. Finished steps keep their committed outputs across
+process restarts. An interrupted handler may execute again, so use idempotency keys for
+external side effects such as API writes.
+
+---
+
 ## 📌 Features
 
 - Master–Worker architecture

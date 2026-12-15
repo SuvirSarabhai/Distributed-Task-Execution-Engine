@@ -63,6 +63,7 @@ setup(
         "console_scripts": [
             "dtq-master=cli.master:main",
             "dtq-worker=cli.worker:main",
+            "dtq-engine-worker=execution_engine.worker:main",
         ]
     }
 )
