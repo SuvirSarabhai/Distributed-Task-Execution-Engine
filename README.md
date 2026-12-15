@@ -75,6 +75,9 @@ an expired lease and retry that step. Finished steps keep their committed output
 process restarts. An interrupted handler may execute again, so use idempotency keys for
 external side effects such as API writes.
 
+See [the benchmark report](docs/engine-benchmarks.md) for local throughput, dispatch latency,
+and process-crash recovery measurements.
+
 ---
 
 ## 📌 Features
